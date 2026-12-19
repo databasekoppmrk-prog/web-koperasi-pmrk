@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistem Informasi Koperasi PMRK</title>
+  <style>
+    :root {
+      --primary: #1b5e20;
+      --primary-light: #2e7d32;
+      --dark: #37474f;
+      --bg: #f4f6f4;
+      --card: #ffffff;
+      --border: #d0d7d0;
+      --text: #222222;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 16px;
+      text-align: center;
+      font-weight: bold;
+      font-size: 1.15rem;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    }
+    .container { max-width: 780px; margin: 20px auto; padding: 0 14px 40px; }
+    .card {
+      background: var(--card);
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      margin-bottom: 16px;
+    }
+    h2, h3 { margin-top: 0; color: var(--primary); }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fafafa;
+    }
+    label { font-size: 0.85rem; font-weight: 600; color: #444; display: block; margin-bottom: 4px; }
+    .btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+    .btn-primary { background: var(--primary-light); color: #fff; }
+    .btn-primary:hover { background: var(--primary); }
+    .btn-dark { background: var(--dark); color: #fff; }
+    .btn-outline {
+      background: #fff;
+      color: var(--primary-light);
+      border: 1.5px solid var(--primary-light);
+      margin-bottom: 10px;
+    }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+    .tab-btn {
+      flex: 1;
+      min-width: 100px;
+      padding: 10px;
+      border: none;
+      border-radius: 6px;
+      background: #607d8b;
+      color: #fff;
+      font-weight: bold;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: var(--primary); }
+    .preview-img {
+      max-width: 180px;
+      max-height: 180px;
+      display: block;
+      margin: 8px auto 12px;
+      border-radius: 8px;
+      border: 1px solid #ddd;
+    }
+    .calc-box {
+      background: #e8f5e9;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-weight: bold;
+      color: var(--primary);
+      margin-bottom: 12px;
+    }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.88rem; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+    th { background: #d9ead3; color: #1b5e20; }
+    .hidden { display: none !important; }
+    #loading {
+      position: fixed;
+      inset: 0;
+      background: rgba(255,255,255,0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      color: var(--primary);
+      font-size: 1.1rem;
+      z-index: 999;
+    }
+    .ttd-note { font-size: 0.82rem; color: #555; font-style: italic; text-align: center; margin-bottom: 10px; }
+    @media print {
+      header, .no-print { display: none !important; }
+      .card { box-shadow: none; padding: 0; }
+      body { background: #fff; }
+    }
+  </style>
+</head>
+<body>
+
+<header>Sistem Informasi Koperasi Persukuan Melayu Rantau Kasai</header>
+
+<div id="loading" class="hidden">Memproses data...</div>
+
+<div class="container">
+  <!-- 1. LAYAR AWAL -->
+  <div id="screen-home" class="card">
+    <h2>Pilih Akses Masuk</h2>
+    <button class="btn btn-primary" onclick="bukaLogin('STAFF')">Login Staff</button>
+    <button class="btn btn-dark" onclick="bukaLogin('ADMIN')">Login Admin</button>
+  </div>
+
+  <!-- 2. LAYAR LOGIN -->
+  <div id="screen-login" class="card hidden">
+    <h2 id="login-title">Login</h2>
+    <label>Nama / Username</label>
+    <input type="text" id="login-user" placeholder="Masukkan nama / username" />
+    <label>Password</label>
+    <input type="password" id="login-pass" placeholder="Masukkan password" />
+    <button class="btn btn-primary" onclick="prosesLogin()">Masuk</button>
+    <button class="btn btn-outline" onclick="tampilScreen('home')">Kembali</button>
+  </div>
+
+  <!-- 3. DASHBOARD STAFF -->
+  <div id="screen-staff" class="hidden">
+    <div class="card no-print">
+      <h2 id="staff-greeting">Dashboard Staff</h2>
+      <div class="tabs">
+        <button class="tab-btn active" onclick="bukaTabStaff('absen', this)">Absen</button>
+        <button class="tab-btn" onclick="bukaTabStaff('izin', this)">Izin</button>
+        <button class="tab-btn" onclick="bukaTabStaff('pinjam', this)">Pinjaman</button>
+        <button class="tab-btn" onclick="bukaTabStaff('riwayat', this); muatAbsensi(true)">Kehadiran</button>
+      </div>
+    </div>
+
+    <!-- Tab Absen Hadir -->
+    <div id="st-absen" class="card">
+      <h3>Absensi Kehadiran Staff</h3>
+      <label>Nama</label>
+      <input type="text" id="st-nama" />
+      <label>Jabatan</label>
+      <input type="text" id="st-jabatan" />
+      <label>Area Kerja / Area/afd</label>
+      <input type="text" id="st-area" />
+      <label>Upload Foto Terkini (Kamera)</label>
+      <input type="file" accept="image/*" capture="environment" onchange="bacaFoto(this, 'absen')" />
+      <img id="prev-absen" class="preview-img hidden" />
+      <button class="btn btn-primary" onclick="kirimAbsenHadir()">ABSEN</button>
+    </div>
+
+    <!-- Tab Izin -->
+    <div id="st-izin" class="card hidden">
+      <h3>Form Ketidakhadiran / Izin</h3>
+      <label>Alasan Izin</label>
+      <textarea id="izin-alasan" rows="3" placeholder="Tuliskan alasan izin"></textarea>
+      <label>Upload Foto Keterangan Izin</label>
+      <input type="file" accept="image/*" capture="environment" onchange="bacaFoto(this, 'izin')" />
+      <img id="prev-izin" class="preview-img hidden" />
+      <button class="btn btn-primary" onclick="kirimIzin()">Kirim Data Izin</button>
+    </div>
+
+    <!-- Tab Pinjaman -->
+    <div id="st-pinjam" class="card hidden">
+      <h3>Permohonan Pinjaman Staff (Maks Rp 500.000/bulan)</h3>
+      <label>Jumlah Permohonan Pinjaman (Rp)</label>
+      <input type="number" id="pinjam-jml" placeholder="Maksimal 500000" />
+      <label>Alasan Pinjaman</label>
+      <textarea id="pinjam-alasan" rows="3" placeholder="Tuliskan alasan pinjaman"></textarea>
+      <button class="btn btn-primary" onclick="kirimPinjaman()">Ajukan Pinjaman</button>
+    </div>
+
+    <!-- Tab Kehadiran Diri -->
+    <div id="st-riwayat" class="card hidden">
+      <h3>Data Kehadiran Diri</h3>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr><th>Tanggal</th><th>Area/Afd</th><th>Status</th><th>Keterangan</th></tr></thead>
+          <tbody id="tbody-staff-absen"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <button class="btn btn-dark no-print" onclick="logout()">Keluar</button>
+  </div>
+
+  <!-- 4. DASHBOARD ADMIN -->
+  <div id="screen-admin" class="hidden">
+    <div class="card no-print">
+      <h2 id="admin-title">Dashboard Admin (VENDOR)</h2>
+      <div class="tabs">
+        <button class="tab-btn active" id="btn-kat-vendor" onclick="setKategori('VENDOR')">1. Menu Vendor</button>
+        <button class="tab-btn" id="btn-kat-plasma" onclick="setKategori('PLASMA')">2. Menu Plasma</button>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" onclick="bukaTabAdmin('absen', this); muatAbsensi(false)">Absen Staff</button>
+        <button class="tab-btn" onclick="bukaTabAdmin('sp', this)">Input SP</button>
+        <button class="tab-btn" onclick="bukaTabAdmin('keluar', this)">Pengeluaran</button>
+        <button class="tab-btn" onclick="bukaTabAdmin('masuk', this)">Pemasukan</button>
+      </div>
+    </div>
+
+    <!-- Tab Admin: Data Absen Staff -->
+    <div id="ad-absen" class="card">
+      <h3 style="text-align:center;">Laporan Data Absensi Staff<br><small>Koperasi Persukuan Melayu Rantau Kasai</small></h3>
+      <button class="btn btn-primary no-print" onclick="window.print()">Printout / Simpan File PDF</button>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr><th>No</th><th>Tanggal</th><th>Nama</th><th>Jabatan</th><th>Area/Afd</th><th>Status</th><th>Keterangan</th></tr></thead>
+          <tbody id="tbody-admin-absen"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Tab Admin: Input SP -->
+    <div id="ad-sp" class="card hidden">
+      <h3 id="sp-title">Input Laporan SP (VENDOR)</h3>
+      <label>Jenis SP</label>
+      <select id="sp-jenis">
+        <option value="TBS">TBS</option>
+        <option value="BERONDOLAN">BERONDOLAN</option>
+        <option value="BUAH_PULANGAN">BUAH_PULANGAN</option>
+      </select>
+      <label>Hari/Tanggal/Bulan/Tahun</label>
+      <input type="text" id="sp-tanggal" placeholder="Contoh: Sabtu/19/12/2026" />
+      <label>Nama Driver</label>
+      <input type="text" id="sp-driver" />
+      <label>Plat Nomor</label>
+      <input type="text" id="sp-plat" />
+      <label>Afd / Area</label>
+      <input type="text" id="sp-afd" />
+      <label>Netto / Bersih (Kg)</label>
+      <input type="number" id="sp-netto" oninput="hitungSP()" />
+      <label>Bruto / Kotor (Kg)</label>
+      <input type="number" id="sp-bruto" />
+      <label>Harga (Rp/Kg)</label>
+      <input type="number" id="sp-harga" oninput="hitungSP()" />
+      <div class="calc-box" id="sp-jumlah-lbl">Jumlah Rp: Rp 0</div>
+      <label>Upload Foto SP</label>
+      <input type="file" accept="image/*" capture="environment" onchange="bacaFoto(this, 'sp')" />
+      <img id="prev-sp" class="preview-img hidden" />
+      <button class="btn btn-primary" onclick="kirimSP()">Input Laporan SP</button>
+    </div>
+
+    <!-- Tab Admin: Pengeluaran -->
+    <div id="ad-keluar" class="card hidden">
+      <div class="tabs">
+        <button class="tab-btn active" onclick="bukaSubKeluar('harian', this)">1. Pengeluaran Harian</button>
+        <button class="tab-btn" onclick="bukaSubKeluar('gaji', this)">2. Pengeluaran Gaji</button>
+      </div>
+
+      <div id="sub-harian">
+        <label>Nama Pengeluaran</label>
+        <input type="text" id="kl-nama" />
+        <label>Jumlah Rp</label>
+        <input type="number" id="kl-rp" />
+        <label>Penanggungjawab</label>
+        <input type="text" id="kl-pj" />
+        <label>Upload Bukti Belanja</label>
+        <input type="file" accept="image/*" capture="environment" onchange="bacaFoto(this, 'bukti')" />
+        <img id="prev-bukti" class="preview-img hidden" />
+        <button class="btn btn-primary" onclick="kirimKeluarHarian()">Simpan Pengeluaran Harian</button>
+      </div>
+
+      <div id="sub-gaji" class="hidden">
+        <label>Nama Staff</label>
+        <input type="text" id="gj-nama" />
+        <button class="btn btn-outline" onclick="tarikRekapGaji()">Ambil Data Absensi Otomatis</button>
+        <label>Jabatan</label>
+        <input type="text" id="gj-jabatan" />
+        <label>Jumlah Hari Kerja</label>
+        <input type="number" id="gj-kerja" value="0" />
+        <label>Jumlah Hari Izin</label>
+        <input type="number" id="gj-izin" value="0" />
+        <label>Jumlah Hari Tanpa Keterangan</label>
+        <input type="number" id="gj-alpa" value="0" />
+        <label>Jumlah Gaji Kotor (Rp)</label>
+        <input type="number" id="gj-kotor" oninput="hitungGaji()" />
+        <label>Potongan Anggota Koperasi (Rp)</label>
+        <input type="number" id="pot-kop" value="0" oninput="hitungGaji()" />
+        <label>Potongan BPJS (Rp)</label>
+        <input type="number" id="pot-bpjs" value="0" oninput="hitungGaji()" />
+        <label>Potongan Pinjaman (Rp)</label>
+        <input type="number" id="pot-pinjam" value="0" oninput="hitungGaji()" />
+        <div class="calc-box" id="gj-bersih-lbl">Jumlah Gaji Bersih: Rp 0</div>
+        <div class="ttd-note">TTD: Yang Bersangkutan | Staff Keuangan | Ketua Koperasi</div>
+        <button class="btn btn-primary" onclick="kirimGaji()">Simpan Pengeluaran Gaji</button>
+      </div>
+    </div>
+
+    <!-- Tab Admin: Pemasukan Lainnya -->
+    <div id="ad-masuk" class="card hidden">
+      <h3 id="masuk-title">Input Pemasukan Lainnya (VENDOR)</h3>
+      <label>Keterangan Pemasukan</label>
+      <input type="text" id="ms-ket" />
+      <label>Jumlah Rp</label>
+      <input type="number" id="ms-rp" />
+      <label>Penanggungjawab</label>
+      <input type="text" id="ms-pj" />
+      <button class="btn btn-primary" onclick="kirimPemasukan()">Simpan Pemasukan Lainnya</button>
+    </div>
+
+    <button class="btn btn-dark no-print" onclick="logout()">Keluar</button>
+  </div>
+</div>
+
+<script>
+  const API_URL = "https://script.google.com/macros/s/AKfycbyA9P3eLLp5C83hBvO-A1nBkfaBoAhpJHZ3LMdmyHfFg5hRI-7-pCTHDMU8JstnSZESZw/exec";
+
+  let roleLogin = 'STAFF';
+  let kategoriAdmin = 'VENDOR';
+  let fotoBase64 = { absen: '', izin: '', sp: '', bukti: '' };
+
+  function setLoading(show) {
+    document.getElementById('loading').classList.toggle('hidden', !show);
+  }
+
+  function tampilScreen(name) {
+    ['home', 'login', 'staff', 'admin'].forEach(s => {
+      document.getElementById('screen-' + s).classList.toggle('hidden', s !== name);
+    });
+  }
+
+  function bukaLogin(role) {
+    roleLogin = role;
+    document.getElementById('login-title').innerText = 'Login ' + role;
+    document.getElementById('login-user').value = '';
+    document.getElementById('login-pass').value = '';
+    tampilScreen('login');
+  }
+
+  function logout() {
+    tampilScreen('home');
+  }
+
+  function bukaTabStaff(tab, btn) {
+    ['absen', 'izin', 'pinjam', 'riwayat'].forEach(t => {
+      document.getElementById('st-' + t).classList.toggle('hidden', t !== tab);
+    });
+    btn.parentElement.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function bukaTabAdmin(tab, btn) {
+    ['absen', 'sp', 'keluar', 'masuk'].forEach(t => {
+      document.getElementById('ad-' + t).classList.toggle('hidden', t !== tab);
+    });
+    btn.parentElement.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function bukaSubKeluar(sub, btn) {
+    document.getElementById('sub-harian').classList.toggle('hidden', sub !== 'harian');
+    document.getElementById('sub-gaji').classList.toggle('hidden', sub !== 'gaji');
+    btn.parentElement.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function setKategori(kat) {
+    kategoriAdmin = kat;
+    document.getElementById('admin-title').innerText = `Dashboard Admin (${kat})`;
+    document.getElementById('sp-title').innerText = `Input Laporan SP (${kat})`;
+    document.getElementById('masuk-title').innerText = `Input Pemasukan Lainnya (${kat})`;
+    document.getElementById('btn-kat-vendor').classList.toggle('active', kat === 'VENDOR');
+    document.getElementById('btn-kat-plasma').classList.toggle('active', kat === 'PLASMA');
+  }
+
+  function bacaFoto(input, key) {
+    const file = input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const dataUrl = e.target.result;
+      fotoBase64[key] = dataUrl.split(',')[1];
+      const img = document.getElementById('prev-' + key);
+      img.src = dataUrl;
+      img.classList.remove('hidden');
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function postData(payload) {
+    setLoading(true);
+    try {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const json = await res.json();
+      setLoading(false);
+      return json;
+    } catch (err) {
+      setLoading(false);
+      alert('Koneksi Gagal: Pastikan internet aktif dan Web App Apps Script sudah di-deploy sebagai "Siapa saja".');
+      return null;
+    }
+  }
+
+  async function prosesLogin() {
+    const username = document.getElementById('login-user').value.trim();
+    const password = document.getElementById('login-pass').value.trim();
+    const res = await postData({ action: 'login', role: roleLogin, username, password });
+    if (!res) return;
+    if (res.status === 'SUCCESS') {
+      if (roleLogin === 'STAFF') {
+        document.getElementById('staff-greeting').innerText = `Dashboard Staff (${res.user.nama})`;
+        document.getElementById('st-nama').value = res.user.nama || '';
+        document.getElementById('st-jabatan').value = res.user.jabatan || '';
+        document.getElementById('st-area').value = res.user.area || '';
+        tampilScreen('staff');
+      } else {
+        tampilScreen('admin');
+        muatAbsensi(false);
+      }
+    } else {
+      alert(res.message || 'Login Gagal');
+    }
+  }
+
+  async function kirimAbsenHadir() {
+    const nama = document.getElementById('st-nama').value.trim();
+    const jabatan = document.getElementById('st-jabatan').value.trim();
+    const area = document.getElementById('st-area').value.trim();
+    if (!nama || !jabatan || !area || !fotoBase64.absen) {
+      alert('ABSEN GAGAL: Lengkapi Nama, Jabatan, Area Kerja, dan foto terbaru!');
+      return;
+    }
+    const res = await postData({
+      action: 'absen_hadir', nama, jabatan, area, is_live_camera: true, foto_base64: fotoBase64.absen
+    });
+    if (res) {
+      alert(`${res.popup || 'INFO'}\n${res.message}`);
+      if (res.status === 'SUCCESS') {
+        fotoBase64.absen = '';
+        document.getElementById('prev-absen').classList.add('hidden');
+      }
+    }
+  }
+
+  async function kirimIzin() {
+    const nama = document.getElementById('st-nama').value.trim();
+    const jabatan = document.getElementById('st-jabatan').value.trim();
+    const area = document.getElementById('st-area').value.trim();
+    const alasan_izin = document.getElementById('izin-alasan').value.trim();
+    if (!nama || !jabatan || !area || !alasan_izin || !fotoBase64.izin) {
+      alert('ABSEN GAGAL: Lengkapi data diri, alasan izin, dan foto keterangan izin!');
+      return;
+    }
+    const res = await postData({
+      action: 'absen_izin', nama, jabatan, area, alasan_izin, foto_base64: fotoBase64.izin
+    });
+    if (res) alert(`${res.popup || 'INFO'}\n${res.message}`);
+  }
+
+  async function kirimPinjaman() {
+    const nama = document.getElementById('st-nama').value.trim();
+    const jabatan = document.getElementById('st-jabatan').value.trim();
+    const jumlah_pinjaman = Number(document.getElementById('pinjam-jml').value);
+    const alasan_pinjaman = document.getElementById('pinjam-alasan').value.trim();
+    if (!nama || !jabatan || !jumlah_pinjaman || !alasan_pinjaman) {
+      alert('DATA GAGAL DI INPUT: Semua kolom pinjaman wajib diisi.');
+      return;
+    }
+    if (jumlah_pinjaman > 500000) {
+      alert('DATA GAGAL DI INPUT: Maksimal pinjaman Rp 500.000/bulan!');
+      return;
+    }
+    const res = await postData({ action: 'pinjaman_staff', nama, jabatan, jumlah_pinjaman, alasan_pinjaman });
+    if (res) alert(`${res.popup || 'INFO'}\n${res.message}`);
+  }
+
+  async function muatAbsensi(khususStaff) {
+    setLoading(true);
+    const namaFilter = khususStaff ? document.getElementById('st-nama').value.trim() : '';
+    try {
+      const res = await fetch(`${API_URL}?action=get_absensi&nama=${encodeURIComponent(namaFilter)}`);
+      const json = await res.json();
+      setLoading(false);
+      if (json.status === 'SUCCESS') {
+        if (khususStaff) {
+          document.getElementById('tbody-staff-absen').innerHTML = json.data.map(item =>
+            `<tr><td>${item.tanggal}</td><td>${item.area}</td><td>${item.status}</td><td>${item.alasan}</td></tr>`
+          ).join('');
+        } else {
+          document.getElementById('tbody-admin-absen').innerHTML = json.data.map((item, i) =>
+            `<tr><td>${i+1}</td><td>${item.tanggal}</td><td>${item.nama}</td><td>${item.jabatan}</td><td>${item.area}</td><td>${item.status}</td><td>${item.alasan}</td></tr>`
+          ).join('');
+        }
+      }
+    } catch (e) {
+      setLoading(false);
+      alert('Gagal memuat data absensi.');
+    }
+  }
+
+  function hitungSP() {
+    const netto = Number(document.getElementById('sp-netto').value || 0);
+    const harga = Number(document.getElementById('sp-harga').value || 0);
+    document.getElementById('sp-jumlah-lbl').innerText = 'Jumlah Rp: Rp ' + (netto * harga).toLocaleString('id-ID');
+  }
+
+  async function kirimSP() {
+    const netto = Number(document.getElementById('sp-netto').value);
+    const bruto = Number(document.getElementById('sp-bruto').value);
+    const harga = Number(document.getElementById('sp-harga').value);
+    const tanggal_sp = document.getElementById('sp-tanggal').value.trim();
+    const nama_driver = document.getElementById('sp-driver').value.trim();
+    const plat_nomor = document.getElementById('sp-plat').value.trim();
+    const afd_area = document.getElementById('sp-afd').value.trim();
+
+    if (!tanggal_sp || !nama_driver || !plat_nomor || !afd_area || netto <= 0 || bruto <= 0 || netto > bruto || harga <= 0 || !fotoBase64.sp) {
+      alert('DATA GAGAL DI INPUT: Periksa tanggal, berat Netto/Bruto, harga, dan foto SP!');
+      return;
+    }
+    const res = await postData({
+      action: 'input_sp',
+      jenis_sp: document.getElementById('sp-jenis').value,
+      kategori_admin: kategoriAdmin,
+      tanggal_sp, nama_driver, plat_nomor, afd_area, netto, bruto, harga,
+      jumlah_rp: netto * harga,
+      foto_sp_base64: fotoBase64.sp
+    });
+    if (res) alert(`${res.popup || 'INFO'}\n${res.message}`);
+  }
+
+  async function tarikRekapGaji() {
+    const nama = document.getElementById('gj-nama').value.trim();
+    if (!nama) { alert('Isi Nama staff terlebih dahulu.'); return; }
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_URL}?action=rekap_absensi_gaji&nama=${encodeURIComponent(nama)}`);
+      const json = await res.json();
+      setLoading(false);
+      if (json.status === 'SUCCESS') {
+        document.getElementById('gj-kerja').value = json.data.hadir;
+        document.getElementById('gj-izin').value = json.data.izin;
+        document.getElementById('gj-alpa').value = json.data.alpa;
+      }
+    } catch (e) { setLoading(false); }
+  }
+
+  function hitungGaji() {
+    const kotor = Number(document.getElementById('gj-kotor').value || 0);
+    const pot = Number(document.getElementById('pot-kop').value || 0) +
+                Number(document.getElementById('pot-bpjs').value || 0) +
+                Number(document.getElementById('pot-pinjam').value || 0);
+    document.getElementById('gj-bersih-lbl').innerText = 'Jumlah Gaji Bersih: Rp ' + (kotor - pot).toLocaleString('id-ID');
+  }
+
+  async function kirimKeluarHarian() {
+    const nama_pengeluaran = document.getElementById('kl-nama').value.trim();
+    const jumlah_rp = Number(document.getElementById('kl-rp').value);
+    const penanggungjawab = document.getElementById('kl-pj').value.trim();
+    if (!nama_pengeluaran || !jumlah_rp || !penanggungjawab || !fotoBase64.bukti) {
+      alert('DATA GAGAL DI INPUT: Lengkapi data pengeluaran harian & foto bukti belanja!');
+      return;
+    }
+    const res = await postData({
+      action: 'pengeluaran_harian', kategori_admin: kategoriAdmin,
+      nama_pengeluaran, jumlah_rp, penanggungjawab, bukti_base64: fotoBase64.bukti
+    });
+    if (res) alert(`${res.popup || 'INFO'}\n${res.message}`);
+  }
+
+  async function kirimGaji() {
+    const res = await postData({
+      action: 'pengeluaran_gaji',
+      kategori_admin: kategoriAdmin,
+      nama: document.getElementById('gj-nama').value.trim(),
+      jabatan: document.getElementById('gj-jabatan').value.trim(),
+      hari_kerja: Number(document.getElementById('gj-kerja').value),
+      hari_izin: Number(document.getElementById('gj-izin').value),
+      hari_alpa: Number(document.getElementById('gj-alpa').value),
+      gaji_kotor: Number(document.getElementById('gj-kotor').value),
+      pot_koperasi: Number(document.getElementById('pot-kop').value),
+      pot_bpjs: Number(document.getElementById('pot-bpjs').value),
+      pot_pinjaman: Number(document.getElementById('pot-pinjam').value)
+    });
+    if (res) alert(`${res.popup || 'INFO'}\n${res.message}`);
+  }
+
+  async function kirimPemasukan() {
+    const keterangan = document.getElementById('ms-ket').value.trim();
+    const jumlah_rp = Number(document.getElementById('ms-rp').value);
+    const penanggungjawab = document.getElementById('ms-pj').value.trim();
+    if (!keterangan || !jumlah_rp || !penanggungjawab) {
+      alert('DATA GAGAL DI INPUT: Lengkapi data pemasukan lainnya!');
+      return;
+    }
+    const res = await postData({
+      action: 'pemasukan_lainnya', kategori_admin: kategoriAdmin,
+      keterangan, jumlah_rp, penanggungjawab
+    });
+    if (res) alert(`${res.popup || 'INFO'}\n${res.message}`);
+  }
+</script>
+</body>
+</html>
